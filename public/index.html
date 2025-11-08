@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat app</title>
+    <style>
+        #messages-container {
+            border: 1px solid #ccc;
+            height: 300px;
+            overflow-y: scroll;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Welcome to the Chat App</h1>
+
+    <div id="user-list">
+        <h3>Online Users</h3>
+        <ul id="users"></ul>
+    </div>
+
+    <div id="chat">
+        <div id="messages-container"></div>
+
+        <form id="input-form">
+            <input type="text" id="message-input" placeholder="Enter your message" required>
+            <button type="submit">Send</button>
+        </form>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // socket variable name
+        const socket = io();
+
+        // Targeting the new messages-container
+        const messagesContainer = document.getElementById('messages-container');
+        const userList = document.getElementById("users");
+        const messageForm = document.getElementById('input-form');
+        const messageInput = document.getElementById('message-input');
+
+        // take user name
+        const userName = prompt("Enter your name");
+
+        // Emit the 'join' event to the server
+        socket.emit("join", userName);
+
+        // --- Event Listeners from Server ---
+
+        // Handle user joined announcement
+        socket.on('userJoined', (user) => {
+            addMessage(`📢 ${user} has joined the chat!`);
+        });
+
+        socket.on('userLeft', (user) => {
+            // Call your existing function to display the departure message
+            addMessage(`👋 ${user} has left the chat room.`);
+        });
+
+        // Handle the message received from the server
+        socket.on('chatMessage', (msg) => {
+            addMessage(`👤 ${msg.user}: ${msg.text}`);
+        });
+
+        // Handle the updated user list
+        socket.on('userList', (usersArray) => {
+            userList.innerHTML = ''; // Clear existing list
+            usersArray.forEach(user => {
+                const listItem = document.createElement('li');
+                listItem.textContent = user;
+                userList.appendChild(listItem);
+            });
+        });
+
+        // --- Message Submission Logic ---
+        messageForm.addEventListener('submit', (e) => {
+            e.preventDefault(); // Prevent page reload
+
+            const message = messageInput.value.trim();
+            if (message) {
+                // Emit the message to the server
+                socket.emit('chatMessage', { user: userName, text: message });
+                messageInput.value = ''; // Clear the input field
+            }
+        });
+
+        // --- Helper Function ---
+        function addMessage(input) {
+            const messageElement = document.createElement('div');
+            messageElement.textContent = input;
+
+            messagesContainer.appendChild(messageElement);
+
+            // Auto-scroll to the bottom
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+    </script>
+</body>
+
+</html>
